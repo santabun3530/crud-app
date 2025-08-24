@@ -1,0 +1,184 @@
+# backend-node
+# server.js file is
+#  const express = require("express");
+# const { MongoClient } = require("mongodb");
+# const cors = require("cors");
+
+# const app = express();
+# app.use(cors());
+# app.use(express.json());
+
+# const mongoUri = process.env.MONGO_URI || "mongodb://mongo:27017/";
+# let usersCollection;
+
+# MongoClient.connect(mongoUri)
+#   .then(client => {
+#     const db = client.db("crud_db");
+#     usersCollection = db.collection("users");
+#     console.log("Connected to MongoDB in Node backend");
+#   })
+#   .catch(err => console.error(err));
+
+# app.post("/users", async (req, res) => {
+#   try {
+#     const user = req.body;
+#     await usersCollection.insertOne(user);
+#     res.json({ message: "User created", user });
+#   } catch (error) {
+#     res.status(500).json({ error: "Failed to create user" });
+#   }
+# });
+
+# app.listen(5000, () => {
+#   console.log("Node backend running on port 5000");
+# });
+#  and docker file is 
+#  FROM node:18 AS build
+
+# WORKDIR /app
+
+# COPY package*.json ./
+# RUN npm install
+
+# COPY . .
+
+
+# # Stage 2: Run app
+# FROM node:18-alpine
+
+# WORKDIR /app
+
+# COPY --from=build /app ./
+
+# EXPOSE 5000
+
+# CMD ["node", "server.js"]  # or your entry file, e.g. app.js
+
+# now my backend-python is 
+# app.py is 
+# from fastapi import FastAPI, HTTPException
+# from pydantic import BaseModel
+# from pymongo import MongoClient
+# from bson.objectid import ObjectId
+# from bson.errors import InvalidId
+# from fastapi.middleware.cors import CORSMiddleware
+# import os
+
+# app = FastAPI()
+
+# # Allow CORS for frontend origin
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=["*"],
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
+
+# MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongo:27017/")
+# client = MongoClient(MONGO_URI)
+# db = client.crud_db
+# items_col = db.items
+
+# class Item(BaseModel):
+#     name: str
+#     description: str | None = None
+
+# def item_helper(item) -> dict:
+#     return {
+#         "id": str(item["_id"]),
+#         "name": item["name"],
+#         "description": item.get("description"),
+#     }
+
+# @app.get("/items")
+# def get_items():
+#     items = items_col.find()
+#     return [item_helper(item) for item in items]
+
+# @app.post("/items")
+# def create_item(item: Item):
+#     result = items_col.insert_one(item.dict())
+#     new_item = items_col.find_one({"_id": result.inserted_id})
+#     return item_helper(new_item)
+
+# @app.put("/items/{item_id}")
+# def update_item(item_id: str, item: Item):
+#     try:
+#         oid = ObjectId(item_id)
+#     except InvalidId:
+#         raise HTTPException(status_code=400, detail="Invalid ID format")
+
+#     result = items_col.update_one({"_id": oid}, {"$set": item.dict()})
+#     if result.matched_count == 0:
+#         raise HTTPException(status_code=404, detail="Item not found")
+#     updated_item = items_col.find_one({"_id": oid})
+#     return item_helper(updated_item)
+
+# @app.delete("/items/{item_id}")
+# def delete_item(item_id: str):
+#     try:
+#         oid = ObjectId(item_id)
+#     except InvalidId:
+#         raise HTTPException(status_code=400, detail="Invalid ID format")
+
+#     result = items_col.delete_one({"_id": oid})
+#     if result.deleted_count == 0:
+#         raise HTTPException(status_code=404, detail="Item not found")
+#     return {"message": "Item deleted"}
+# and the docker file is 
+# FROM python:3.11-slim AS builder
+
+# WORKDIR /app
+
+# COPY requirements.txt ./
+# RUN pip install --prefix=/install --no-cache-dir -r requirements.txt
+
+# COPY . .
+
+# # Stage 2: Final - copy app and installed deps
+# FROM python:3.11-slim
+
+# WORKDIR /app
+
+# COPY --from=builder /install /usr/local
+# COPY --from=builder /app /app
+
+# EXPOSE 8000
+
+# CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# and the docker compose is 
+# version: "3.9"
+# services:
+#   frontend:
+#     build: ./frontend
+#     ports:
+#       - "3000:80"
+#     depends_on:
+#       - backend-python
+#       - backend-node
+
+#   backend-python:
+#     build: ./backend-python
+#     ports:
+#       - "8000:8000"
+#     environment:
+#       MONGO_URI: mongodb://mongo:27017/
+
+#   backend-node:
+#     build: ./backend-node
+#     ports:
+#       - "5000:5000"
+#     environment:
+#       MONGO_URI: mongodb://mongo:27017/
+
+#   mongo:
+#     image: mongo:6
+#     ports:
+#       - "27017:27017"
+#     volumes:
+#       - mongo-data:/data/db
+
+# volumes:
+#   mongo-data:
+# now from here how can i make rabbitmq how do i it 
