@@ -1,12 +1,4 @@
-# FROM node:18
-# WORKDIR /app
-# COPY package*.json ./
-# RUN npm install
-# COPY . .
-# EXPOSE 5000
-# CMD ["node", "server.js"]
-
-# Stage 1: Build app
+# -------- Stage 1: Build --------
 FROM node:18 AS build
 
 WORKDIR /app
@@ -16,14 +8,16 @@ RUN npm install
 
 COPY . .
 
-
-# Stage 2: Run app
+# -------- Stage 2: Production --------
 FROM node:18-alpine
 
 WORKDIR /app
 
-COPY --from=build /app ./
+COPY --from=build /app .
 
+# Expose the port your app uses (change this as needed)
 EXPOSE 5000
 
-CMD ["node", "server.js"]  # or your entry file, e.g. app.js
+# Directly run the app (without npm)
+CMD ["node", "server.js"]
+
